@@ -118,6 +118,16 @@ const CLIENT_ONLY: readonly string[] = [
   // forms (2)
   'POST /api/forms/{id}/opened',
   'POST /api/forms/{id}/partial',
+  // video pages（フォーク独自・LIFF 画面と管理画面からだけ使う）(9)
+  'GET /api/liff/videos/{slug}',
+  'POST /api/liff/videos/{slug}/progress',
+  'POST /api/liff/videos/{slug}/cta-click',
+  'GET /api/video-pages',
+  'POST /api/video-pages',
+  'GET /api/video-pages/{id}',
+  'PUT /api/video-pages/{id}',
+  'DELETE /api/video-pages/{id}',
+  'GET /api/video-pages/{id}/analytics',
 ];
 
 /**

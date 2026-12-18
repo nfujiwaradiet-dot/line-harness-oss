@@ -556,6 +556,27 @@ async function initWebinar(): Promise<void> {
   mountWebinar(container, { liffId: LIFF_ID, lineUserId: profile.userId, idToken }, slug);
 }
 
+// ─── 動画ページ（フォーク独自・いつでも見られる動画） ───────
+
+async function initVideoPage(): Promise<void> {
+  // 友だちかどうかはサーバー側（friends 行の有無）で確かめる。
+  // LIFF の getFriendship はメインのアカウントしか見ないので、
+  // プレゼント受け取り用アカウントだけの友だちを誤って弾かないよう使わない。
+  const idToken = liff.getIDToken();
+  if (!idToken) {
+    showError('LINE 認証情報の取得に失敗しました。LINE アプリ内で再度開いてください。');
+    return;
+  }
+  const container = document.getElementById('app');
+  const slug = new URLSearchParams(window.location.search).get('slug') ?? '';
+  if (!container || !slug) {
+    showError('動画が指定されていません。');
+    return;
+  }
+  const { mountVideoPage } = await import('./video/main.js');
+  await mountVideoPage(container, { idToken }, slug);
+}
+
 // ─── Affiliate self-serve (React, dynamic-imported) ──────
 
 async function initAffiliate(): Promise<void> {
@@ -700,6 +721,8 @@ async function main() {
       await initEventBooking('history');
     } else if (page === 'webinar') {
       await initWebinar();
+    } else if (page === 'video') {
+      await initVideoPage(); // フォーク独自（動画ページ）
     } else if (page === 'affiliate') {
       await initAffiliate();
     } else if (page === 'form') {

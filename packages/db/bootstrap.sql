@@ -1023,6 +1023,41 @@ CREATE TABLE IF NOT EXISTS users (
   updated_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f', 'now', '+9 hours'))
 );
 
+CREATE TABLE IF NOT EXISTS video_page_viewers (
+  id TEXT PRIMARY KEY,
+  video_page_id TEXT NOT NULL REFERENCES video_pages(id) ON DELETE CASCADE,
+  friend_id TEXT NOT NULL REFERENCES friends(id) ON DELETE CASCADE,
+  first_opened_at TEXT NOT NULL,
+  last_opened_at TEXT NOT NULL,
+  open_count INTEGER NOT NULL DEFAULT 1,
+  max_position_seconds INTEGER NOT NULL DEFAULT 0,   -- いちばん先まで見た位置（早送りの上限にも使う）
+  last_position_seconds INTEGER NOT NULL DEFAULT 0,  -- 続きから再生する位置
+  watched_seconds INTEGER NOT NULL DEFAULT 0,        -- 実際に再生していた時間の合計（倍速なら短くなる）
+  last_heartbeat_at TEXT,
+  cta_shown_at TEXT,
+  cta_clicked_at TEXT,
+  completed_at TEXT,
+  UNIQUE (video_page_id, friend_id)
+);
+
+CREATE TABLE IF NOT EXISTS video_pages (
+  id TEXT PRIMARY KEY,
+  account_id TEXT REFERENCES line_accounts(id),
+  title TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','active','archived')),
+  video_prefix TEXT,                         -- R2 のキー接頭辞。配下に master.m3u8
+  duration_seconds INTEGER NOT NULL DEFAULT 0,
+  expire_hours INTEGER,                      -- 見られる時間（NULL = 期限なし）
+  start_scenario_id TEXT,                    -- 期限の数え始め＝このシナリオに入った時刻（無ければ初めて開いた時刻）
+  cta_at_seconds INTEGER,                    -- ここまで見た人にボタンを出す（NULL = 出さない）
+  cta_label TEXT,
+  cta_url TEXT,
+  expired_message TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS webinar_comments (
   id TEXT PRIMARY KEY,
   webinar_id TEXT NOT NULL REFERENCES webinars(id) ON DELETE CASCADE,
@@ -1436,6 +1471,9 @@ CREATE INDEX IF NOT EXISTS idx_users_email ON users (email);
 CREATE INDEX IF NOT EXISTS idx_users_external_id ON users (external_id);
 
 CREATE INDEX IF NOT EXISTS idx_users_phone ON users (phone);
+
+CREATE INDEX IF NOT EXISTS idx_video_page_viewers_page
+  ON video_page_viewers (video_page_id, first_opened_at);
 
 CREATE INDEX IF NOT EXISTS idx_webinar_comments_webinar
   ON webinar_comments (webinar_id, at_seconds);
